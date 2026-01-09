@@ -1267,11 +1267,36 @@ int rd_kafka_OffsetCommitRequest (rd_kafka_broker_t *rkb,
         int i;
         int16_t ApiVersion;
         int features;
+        struct rd_kafka_ApiVersion skel = { .ApiKey = RD_KAFKAP_OffsetCommit };
+        struct rd_kafka_ApiVersion *retp;
 
         ApiVersion = rd_kafka_broker_ApiVersion_supported(rkb,
                                                           RD_KAFKAP_OffsetCommit,
                                                           0, 7,
                                                           &features);
+
+        /* Print chosen OffsetCommit API version to stdout */
+        fprintf(stdout,
+                "[OffsetCommit Debug] Broker %s: Chosen OffsetCommit API version: %d\n",
+                rkb->rkb_name, (int)ApiVersion);
+
+        /* Print broker's API version array for OffsetCommit */
+        rd_kafka_broker_lock(rkb);
+        retp = bsearch(&skel, rkb->rkb_ApiVersions, rkb->rkb_ApiVersions_cnt,
+                       sizeof(*rkb->rkb_ApiVersions),
+                       rd_kafka_ApiVersion_key_cmp);
+        if (retp) {
+                fprintf(stdout,
+                        "[OffsetCommit Debug] Broker %s: OffsetCommit API supported versions: "
+                        "MinVer=%d, MaxVer=%d\n",
+                        rkb->rkb_name, (int)retp->MinVer, (int)retp->MaxVer);
+        } else {
+                fprintf(stdout,
+                        "[OffsetCommit Debug] Broker %s: OffsetCommit API not found in broker's ApiVersions\n",
+                        rkb->rkb_name);
+        }
+        rd_kafka_broker_unlock(rkb);
+        fflush(stdout);
 
         rd_kafka_assert(NULL, offsets != NULL);
 
